@@ -2,10 +2,12 @@ import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { ArtistStarter } from '@/components/zone-admin/artist-starter';
 import { Badge } from '@/components/ui/badge';
-import { listArtists, listTracks } from '@/lib/zone/catalog';
+import { lastSyncRun, listArtists, listTracks } from '@/lib/zone/catalog';
 
 export default async function ArtistsPage() {
   const artists = await listArtists();
+  const lastRun = await lastSyncRun();
+  const daily = !!process.env.CRON_SECRET;
   const counts = await Promise.all(artists.map(async artist => (await listTracks(artist.id)).filter(track => !track.hidden).length));
   return (
     <>
@@ -20,6 +22,33 @@ export default async function ArtistsPage() {
       </div>
 
       <ArtistStarter empty={!artists.length} />
+
+      {artists.some(artist => artist.source) && (
+        <p className="mt-6 rounded-lg border bg-card/40 px-3.5 py-2.5 text-xs leading-relaxed text-muted-foreground">
+          {daily ? (
+            <>
+              <span className="font-medium text-foreground">Every library is synced once a day.</span>{' '}
+              {lastRun ? (
+                <>
+                  Last run {new Date(lastRun.at).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' })} UTC: {lastRun.synced} synced
+                  {lastRun.failed > 0 && (
+                    <span className="text-destructive">
+                      , {lastRun.failed} failed ({lastRun.artists.filter(artist => artist.error).map(artist => artist.name).join(', ')})
+                    </span>
+                  )}
+                  .
+                </>
+              ) : (
+                'It has not run yet.'
+              )}
+            </>
+          ) : (
+            <>
+              <span className="font-medium text-foreground">The daily sync is off.</span> Add <code>CRON_SECRET</code> (any long random text) to the site’s Vercel project and redeploy to turn it on. Until then, songs are only read when Sync is pressed.
+            </>
+          )}
+        </p>
+      )}
 
       {artists.length > 0 && (
         <ul className="mt-6 divide-y overflow-hidden rounded-xl border bg-card/40">

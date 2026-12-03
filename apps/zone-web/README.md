@@ -68,6 +68,7 @@ are told to stay out.
 | Variable | For |
 | --- | --- |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | **Required on Vercel.** Where the records are kept (keys start `zone-music:`). `KV_REST_API_URL` with `KV_REST_API_TOKEN` (what Vercel's Upstash integration sets) and `WORKER_UPSTASH_REDIS_REST_URL` with `WORKER_UPSTASH_REDIS_REST_TOKEN` are read too. Without any of them the records go in a local file, `.zone-data/store.json`, which works on a computer only: on Vercel `/admin/sign-in` says a database is missing |
+| `CRON_SECRET` | Turns the daily sync on: any long random text. Vercel calls `/admin/cron/sync` once a day (`vercel.json`, 20:30 UTC) with it, and every artist's library is read again. Without it the route answers 503 and songs are only read when Sync is pressed |
 | `MEDIAMAKE_URL` | Optional. Default `https://mediamake.microfox.app` |
 | `ZONE_PUBLIC_URL` | Optional. This site's public address, for the sign-in's return address. Default: the address of the request |
 | `ZONE_ADMIN_EMAILS` | Optional. More first admins, comma separated |
