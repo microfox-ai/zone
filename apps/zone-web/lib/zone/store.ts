@@ -5,6 +5,9 @@ import path from 'path';
 /**
  * Where the music site keeps its records: Upstash Redis when it is set up (the same one the rest of
  * the app uses), else a JSON file beside the app for local work. Values are JSON.
+ *
+ * The file is for a computer only. A serverless host such as Vercel gives the app no folder to write
+ * in, so there the site needs Redis: `storeIsDurable()` says whether records can be kept at all.
  */
 export interface KV {
   get<T>(key: string): Promise<T | null>;
@@ -14,8 +17,23 @@ export interface KV {
 
 const PREFIX = 'zone-music:';
 
+/**
+ * The Redis to use, by the names it is usually given: Upstash's own, the ones Vercel's Upstash
+ * integration sets (`KV_REST_API_…`), and the ones this app's workers use.
+ */
+function redisEnv() {
+  const env = process.env;
+  const pairs: [string | undefined, string | undefined][] = [
+    [env.UPSTASH_REDIS_REST_URL, env.UPSTASH_REDIS_REST_TOKEN],
+    [env.KV_REST_API_URL, env.KV_REST_API_TOKEN],
+    [env.WORKER_UPSTASH_REDIS_REST_URL, env.WORKER_UPSTASH_REDIS_REST_TOKEN],
+  ];
+  const found = pairs.find(([url, token]) => url && token);
+  return found ? { url: found[0]!, token: found[1]! } : null;
+}
+
 function redisKV(): KV {
-  const redis = new Redis({ url: process.env.UPSTASH_REDIS_REST_URL!, token: process.env.UPSTASH_REDIS_REST_TOKEN! });
+  const redis = new Redis(redisEnv()!);
   return {
     get: async <T>(key: string) => ((await redis.get<T>(PREFIX + key)) ?? null) as T | null,
     set: async (key, value, ttl) => {
@@ -60,7 +78,17 @@ function fileKV(): KV {
   };
 }
 
-export const storeIsRedis = () => !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+export const storeIsRedis = () => !!redisEnv();
+
+/** Whether what is written here is still there for the next request: Redis, or a file on a real computer. */
+export const storeIsDurable = () => storeIsRedis() || !!process.env.ZONE_DATA_DIR || !(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+
+/** Thrown where the site is asked to keep something and has nowhere to keep it. */
+export class NoStoreError extends Error {
+  constructor() {
+    super('This deployment has no database: set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN (or KV_REST_API_URL and KV_REST_API_TOKEN)');
+  }
+}
 
 let kvInstance: KV | undefined;
 export const kv = (): KV => (kvInstance ??= storeIsRedis() ? redisKV() : fileKV());
