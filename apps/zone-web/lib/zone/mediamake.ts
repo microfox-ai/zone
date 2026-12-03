@@ -44,8 +44,10 @@ async function oauthClient(redirectUri: string): Promise<OAuthClient> {
     body: JSON.stringify({ client_name: 'Zone Music', redirect_uris: [redirectUri], token_endpoint_auth_method: 'client_secret_post', grant_types: ['authorization_code', 'refresh_token'], response_types: ['code'] }),
     cache: 'no-store',
   }).catch(() => null);
-  const body = res ? await res.json().catch(() => null) : null;
-  if (!res?.ok || !body?.client_id) throw new MediaMakeError(body?.error_description || 'MediaMake could not be reached to set up sign-in', 502);
+  if (!res) throw new MediaMakeError('MediaMake could not be reached to set up sign-in', 503);
+  const body = await res.json().catch(() => null);
+  // it answered, but would not register this site: its status says why
+  if (!res.ok || !body?.client_id) throw new MediaMakeError(body?.error_description || `MediaMake answered ${res.status} to this site's registration`, res.status >= 400 ? res.status : 502);
   const client: OAuthClient = { clientId: body.client_id, clientSecret: body.client_secret, redirectUri };
   await kv().set(key, client);
   return client;
