@@ -173,6 +173,31 @@ export async function syncArtist(artistId: string): Promise<{ count?: number; er
   }
 }
 
+/** What the last daily sync did, for the admin to read. */
+export interface SyncRun {
+  at: string;
+  synced: number;
+  failed: number;
+  artists: { name: string; count?: number; error?: string }[];
+}
+const LAST_RUN = 'sync:last-run';
+
+/** Every artist that has a library, one after the other, as the Sync button does for one. */
+export async function syncAll(): Promise<SyncRun> {
+  const run: SyncRun = { at: new Date().toISOString(), synced: 0, failed: 0, artists: [] };
+  for (const artist of await listArtists()) {
+    if (!artist.source) continue;
+    const done = await syncArtist(artist.id);
+    run.artists.push({ name: artist.name, ...done });
+    if (done.error) run.failed += 1;
+    else run.synced += 1;
+  }
+  await kv().set(LAST_RUN, run);
+  return run;
+}
+
+export const lastSyncRun = () => kv().get<SyncRun>(LAST_RUN);
+
 /* ---------- artwork ---------- */
 
 export interface ArtSource {
