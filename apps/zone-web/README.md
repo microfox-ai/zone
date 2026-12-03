@@ -34,3 +34,34 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Zone Music: the homepage and /admin
+
+The homepage (`app/page.tsx`, `components/zone`) shows every released track as a square, by artist. A
+square opens the track with its store links (`lib/zone/stores.ts` knows 70 stores; a logo where a free
+one exists, a lettermark otherwise).
+
+The artists and tracks are written on `/admin`, a hidden page: nothing links to it and search engines
+are told to stay out.
+
+- **Sign-in** is "Continue with MediaMake": MediaMake's OAuth server (authorization code with PKCE).
+  This site registers itself there the first time (`/oauth/register`), so nothing is configured by hand.
+  MediaMake says whose account it is (`/api/me`), and only an address on the team list gets in.
+- **The team** is on `/admin/team`: admins add and remove people and set them as admin or editor. The
+  first admin is set by the deployment (`ZONE_ADMIN_EMAILS`, or the hash in `lib/zone/admins.ts`) and
+  cannot be removed there.
+- **An artist** has its details and a song library: a Songs collection of a MediaMake Cloud Library
+  space, optionally only the songs of one artist name. Sync copies the songs marked Released (never the
+  internal or unreleased ones, and never the private fields) to this site. The public pages read only
+  that copy.
+- **Artwork** is served at `/art/<sha256>`, fetched once from MediaMake, made an 800 px WebP and kept.
+- **The connection** to MediaMake is the admin's sign-in, renewed by itself, or an API key pasted on
+  `/admin/connection`.
+
+| Variable | For |
+| --- | --- |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Where the records are kept (keys start `zone-music:`). Without them a local file, `.zone-data/store.json`, for development only |
+| `MEDIAMAKE_URL` | Optional. Default `https://mediamake.microfox.app` |
+| `ZONE_PUBLIC_URL` | Optional. This site's public address, for the sign-in's return address. Default: the address of the request |
+| `ZONE_ADMIN_EMAILS` | Optional. More first admins, comma separated |
+| `MEDIAMAKE_OAUTH_CLIENT_ID`, `MEDIAMAKE_OAUTH_CLIENT_SECRET` | Optional. A client registered by hand, in place of the automatic one |
