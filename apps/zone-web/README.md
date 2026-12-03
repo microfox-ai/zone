@@ -37,9 +37,14 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Zone Music: the homepage and /admin
 
-The homepage (`app/page.tsx`, `components/zone`) shows every released track as a square, by artist. A
-square opens the track with its store links (`lib/zone/stores.ts` knows 70 stores; a logo where a free
-one exists, a lettermark otherwise).
+The homepage (`app/page.tsx`, `components/zone`) is one canvas with no scrollbars: every released track
+is a small square under its number and title, set wide apart with every other column half a square
+lower, and the canvas is moved in any direction by dragging, the wheel or trackpad, or the arrow keys
+(`track-canvas.tsx`; it wraps around when the tracks fill more than the screen). The header's menu shows
+one artist and its field searches titles, artists and genres. A square shuts the canvas and opens the
+track as a page of its own (`?track=…`): the artwork in the middle, what the track is on the right, and
+on the left its store links (`lib/zone/stores.ts` knows 70 stores; a logo where a free one exists, a
+lettermark otherwise), its lyrics and its description.
 
 The artists and tracks are written on `/admin`, a hidden page: nothing links to it and search engines
 are told to stay out.

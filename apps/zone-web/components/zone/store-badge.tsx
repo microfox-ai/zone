@@ -7,8 +7,8 @@ export function StoreBadge({ store, size = 32 }: { store: ResolvedStore; size?: 
   return (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-[9px] bg-white/[0.07] ring-1 ring-inset ring-white/[0.06]"
-      style={{ width: size, height: size, color: `#${store.color}` }}
+      className="grid shrink-0 place-items-center bg-white/[0.07] ring-1 ring-inset ring-white/[0.06]"
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.28), color: `#${store.color}` }}
     >
       {path ? (
         <svg viewBox="0 0 24 24" width={size * 0.56} height={size * 0.56} fill="currentColor">

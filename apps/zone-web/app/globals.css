@@ -188,19 +188,41 @@ body {
   }
 }
 
-/* --- ZONE MUSIC: the track grid --- */
+/* --- ZONE MUSIC: the track canvas and a track's page --- */
+/* the squares stay out of sight until the canvas has put each in its place */
+.zone-canvas:not([data-ready]) ul { visibility: hidden; }
 @keyframes zone-tile-in {
-  from { opacity: 0; transform: scale(0.96); }
+  from { opacity: 0; transform: scale(0.72); }
   to { opacity: 1; transform: scale(1); }
 }
-.zone-tile {
-  animation: zone-tile-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  transition: opacity 0.35s ease;
+.zone-canvas[data-ready] li > button {
+  animation: zone-tile-in 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0ms) backwards;
 }
-/* with a pointer, the square under it stays lit and the rest step back */
-@media (hover: hover) {
-  .zone-grid:hover .zone-tile:not(:hover) { opacity: 0.45; }
+/* opening a track: every square shuts to a line, and opens again when the track is closed */
+.zone-cell {
+  clip-path: inset(-6px);
+  transition: clip-path 0.6s cubic-bezier(0.7, 0, 0.2, 1) 0.18s;
 }
+.zone-label { transition: opacity 0.4s ease 0.3s; }
+.zone-canvas[data-collapsed='true'] .zone-cell {
+  clip-path: inset(50% -6px);
+  transition-duration: 0.45s;
+  transition-delay: 0s;
+}
+.zone-canvas[data-collapsed='true'] .zone-label {
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+/* a track's page comes in once the squares have shut */
+@keyframes zone-fade { from { opacity: 0; } }
+@keyframes zone-fade-out { to { opacity: 0; } }
+@keyframes zone-rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes zone-wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+.zone-page[data-state='open'] { animation: zone-fade 0.3s ease 0.36s backwards; }
+.zone-page[data-state='closed'] { animation: zone-fade-out 0.22s ease forwards; }
+.zone-wipe { animation: zone-wipe 0.95s cubic-bezier(0.7, 0, 0.2, 1) var(--wait, 0.5s) backwards; }
+.zone-rise { animation: zone-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--wait, 0.5s) + var(--i, 0) * 60ms) backwards; }
 @media (prefers-reduced-motion: reduce) {
-  .zone-tile { animation: none; }
+  .zone-canvas[data-ready] li > button, .zone-wipe, .zone-rise { animation: none; }
+  .zone-cell { transition: none; }
 }
