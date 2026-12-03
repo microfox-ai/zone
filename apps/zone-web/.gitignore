@@ -47,3 +47,6 @@ next-env.d.ts
 
 # DEBUG_WORKER: workflow step-order debug files
 .workflows
+
+# Zone Music: local records when Upstash is not set up
+.zone-data
