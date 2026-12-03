@@ -10,6 +10,7 @@ import type { PublicArtist, StoreLink } from '@/lib/zone/types';
 import { Artwork } from './artwork';
 import { StoreBadge } from './store-badge';
 import { TrackCanvas, type Tile } from './track-canvas';
+import { Wordmark } from './wordmark';
 
 const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif';
 
@@ -37,7 +38,7 @@ function ArtistMenu({ artists, selected, total, onSelect }: { artists: PublicArt
   const row = 'flex w-full cursor-default select-none items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-[15px] text-white/90 outline-none data-[highlighted]:bg-white/10';
   return (
     <Menu.Root>
-      <Menu.Trigger className="group flex h-9 max-w-[62vw] items-center gap-2 rounded-full bg-white/[0.08] pl-1.5 pr-3 text-[14px] font-medium text-white outline-none ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/60 data-[state=open]:bg-white/[0.16]">
+      <Menu.Trigger className="group flex h-9 max-w-[40vw] items-center md:max-w-[50vw] gap-2 rounded-full bg-white/[0.08] pl-1.5 pr-3 text-[14px] font-medium text-white outline-none ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/60 data-[state=open]:bg-white/[0.16]">
         {selected ? <Avatar artist={selected} size={24} /> : <span className="ml-1.5" />}
         <span className="truncate">{selected ? selected.name : 'All artists'}</span>
         <ChevronDown className="size-3.5 shrink-0 text-white/50 transition-transform duration-200 group-data-[state=open]:rotate-180" strokeWidth={2.5} />
@@ -355,22 +356,30 @@ export function ZoneHome({ artists }: { artists: PublicArtist[] }) {
               event.preventDefault();
               setQuery('');
               go({ artist: null, track: null });
-            }} className="flex w-fit items-center gap-2 rounded-md text-[17px] font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-white/60">
-            <span aria-hidden className="grid size-[22px] place-items-center rounded-[7px] bg-white">
-              <span className="size-2 rounded-full bg-black" />
-            </span>
-            <span>
-              Zone<span className="max-sm:hidden"> Music</span>
-            </span>
+            }}
+            className="flex w-fit items-center gap-2 rounded-md text-[17px] font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+          >
+            <Wordmark />
           </Link>
           <ArtistMenu artists={artists} selected={selected} total={all.length} onSelect={slug => go({ artist: slug })} />
-          <label className="flex h-9 w-[min(240px,22vw)] items-center gap-2 justify-self-end rounded-full bg-white/[0.08] px-3 ring-1 ring-inset ring-white/[0.08] transition-colors focus-within:bg-white/[0.14] focus-within:ring-white/25 hover:bg-white/[0.12] max-md:hidden">{search()}</label>
-          <button type="button" onClick={() => {
-              setSearching(on => !on);
-              setQuery('');
-            }} aria-label={searching ? 'Close search' : 'Search tracks'} aria-expanded={searching} className={`${ROUND} justify-self-end md:hidden`}>
-            {searching ? <X className="size-4" strokeWidth={2.5} /> : <Search className="size-4" strokeWidth={2.5} />}
-          </button>
+          <div className="flex items-center gap-2 justify-self-end md:gap-3">
+            <Link href="/about" className="rounded-md px-1 text-[14px] font-medium text-white/70 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-white/60">
+              About
+            </Link>
+            <label className="flex h-9 w-[min(240px,22vw)] items-center gap-2 rounded-full bg-white/[0.08] px-3 ring-1 ring-inset ring-white/[0.08] transition-colors focus-within:bg-white/[0.14] focus-within:ring-white/25 hover:bg-white/[0.12] max-md:hidden">{search()}</label>
+            <button
+              type="button"
+              onClick={() => {
+                setSearching(on => !on);
+                setQuery('');
+              }}
+              aria-label={searching ? 'Close search' : 'Search tracks'}
+              aria-expanded={searching}
+              className={`${ROUND} md:hidden`}
+            >
+              {searching ? <X className="size-4" strokeWidth={2.5} /> : <Search className="size-4" strokeWidth={2.5} />}
+            </button>
+          </div>
         </div>
         {searching && (
           <div className="px-4 pb-3 md:hidden">

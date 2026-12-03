@@ -44,7 +44,9 @@ lower, and the canvas is moved in any direction by dragging, the wheel or trackp
 one artist and its field searches titles, artists and genres. A square shuts the canvas and opens the
 track as a page of its own (`?track=…`): the artwork in the middle, what the track is on the right, and
 on the left its store links (`lib/zone/stores.ts` knows 70 stores; a logo where a free one exists, a
-lettermark otherwise), its lyrics and its description.
+lettermark otherwise), its lyrics and its description. A track with no artwork yet shows a grey pattern of its
+own (`artwork.tsx`). `/about` is the About Us section of the earlier homepage, kept as it was, linked
+from the header.
 
 The artists and tracks are written on `/admin`, a hidden page: nothing links to it and search engines
 are told to stay out.
