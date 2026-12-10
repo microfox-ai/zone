@@ -44,7 +44,12 @@ lower, and the canvas is moved in any direction by dragging, the wheel or trackp
 artist, named at the top left: the one the visitor's domain belongs to (`lib/zone/sites.ts`: a line a
 domain in `DOMAIN_ARTISTS`, and Get into Zone for every other address), so several domains can share
 this one template. The header's menu shows another artist (`?artist=<slug>`) or all of them
-(`?artist=all`), and its field searches titles, artists and genres. A square shuts the canvas and opens the
+(`?artist=all`), and its field searches titles, artists and genres. An artist's own pictures come from its brand folder,
+picked on its admin page (Brand: a MediaMake brand kit or any folder of pictures, read in the browser and
+sorted by file and folder names): the logo replaces the mark at the top left (a wide word mark stands in
+for the name), the favicon is the tab icon of its domain, the profile picture is its round picture and
+the banner is what a shared link shows. Each is made web-sized and kept in the store
+(`lib/zone/brand.ts`), served at `/brand/<sha256>.<ext>`. A square shuts the canvas and opens the
 track as a page of its own (`?track=…`): the artwork in the middle, what the track is on the right, and
 on the left its store links (`lib/zone/stores.ts` knows 70 stores; a logo where a free one exists, a
 lettermark otherwise), its lyrics and its description. A track with no artwork yet shows a grey pattern of its

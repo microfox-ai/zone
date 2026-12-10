@@ -15,6 +15,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { resolveStore } from '@/lib/zone/stores';
 import type { Artist, StoreLink, Track } from '@/lib/zone/types';
+import { BrandFolder } from './brand-folder';
 
 type Libraries = { id: string; name: string; collections: { slug: string; name: string; entries: number; artists: string[] }[] }[];
 
@@ -108,9 +109,9 @@ export function ArtistEditor({ artist, tracks, connected }: { artist: Artist; tr
   return (
     <>
       <div className="mt-4 flex flex-wrap items-center gap-4 pb-8">
-        {form.avatarUrl ? (
+        {artist.brand?.profile || form.avatarUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={form.avatarUrl} alt="" className="size-14 rounded-full object-cover" />
+          <img src={artist.brand?.profile ? `/brand/${artist.brand.profile.id}` : form.avatarUrl} alt="" className="size-14 rounded-full object-cover" />
         ) : (
           <span className="grid size-14 place-items-center rounded-full bg-white/10 text-xl font-semibold">{form.name.slice(0, 1)}</span>
         )}
@@ -162,6 +163,7 @@ export function ArtistEditor({ artist, tracks, connected }: { artist: Artist; tr
           <div className="grid gap-2">
             <Label htmlFor="avatar">Picture (a link)</Label>
             <Input id="avatar" value={form.avatarUrl} onChange={set('avatarUrl')} placeholder="https://…" inputMode="url" />
+            {artist.brand?.profile && <p className="text-xs text-muted-foreground">The profile picture from the brand folder is shown instead.</p>}
           </div>
           <div className="grid gap-2">
             <Label>Profile links</Label>
@@ -181,6 +183,13 @@ export function ArtistEditor({ artist, tracks, connected }: { artist: Artist; tr
             </Button>
           </div>
         </div>
+      </Section>
+
+      <Section
+        title="Brand"
+        hint="Pick the artist's brand folder (a MediaMake brand kit, or any folder of pictures): the logo, favicon, profile picture and banner are found by their names. Change any of them before saving."
+      >
+        <BrandFolder artistId={artist.id} brand={artist.brand ?? {}} />
       </Section>
 
       <Section title="Song library" hint="A Songs collection in MediaMake. Only songs marked Released are copied to the site; internal and unreleased ones never are.">

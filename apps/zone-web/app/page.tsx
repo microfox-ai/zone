@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
 import { ZoneHome } from '@/components/zone/zone-home';
-import { readSite } from '@/lib/zone/sites';
+import { brandMetadata, readSite } from '@/lib/zone/sites';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { artist } = await readSite();
-  return artist ? { title: artist.name, ...(artist.tagline && { description: artist.tagline }) } : {};
+  const { artist, origin } = await readSite();
+  return artist ? { title: artist.name, ...(artist.tagline && { description: artist.tagline }), ...brandMetadata(artist, origin) } : {};
 }
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? null;

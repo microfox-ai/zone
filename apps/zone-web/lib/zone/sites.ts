@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { getPublicCatalog } from './catalog';
 import type { PublicArtist } from './types';
@@ -35,12 +36,24 @@ export function siteArtist<T extends { slug: string; name: string }>(artists: T[
 }
 
 /** What a page of the public site shows: the artists, and the one whose site this request's domain is. */
-export async function readSite(): Promise<{ artists: PublicArtist[]; artist: PublicArtist | null }> {
+export async function readSite(): Promise<{ artists: PublicArtist[]; artist: PublicArtist | null; origin: string }> {
   let artists: PublicArtist[] = [];
   try {
     artists = await getPublicCatalog();
   } catch (error) {
     console.error('[zone] The catalog could not be read:', error);
   }
-  return { artists, artist: siteArtist(artists, hostOf(await headers())) };
+  const head = await headers();
+  const host = (head.get('x-forwarded-host') ?? head.get('host') ?? 'localhost').split(',')[0].trim();
+  const origin = process.env.ZONE_PUBLIC_URL?.replace(/\/+$/, '') || `${head.get('x-forwarded-proto')?.split(',')[0] ?? (/^(localhost|127\.0\.0\.1)(:|$)/.test(host) ? 'http' : 'https')}://${host}`;
+  return { artists, artist: siteArtist(artists, hostOf(head)), origin };
+}
+
+/** The tab icon and the picture a shared link shows: the site's artist's favicon and banner, when it has them. */
+export function brandMetadata(artist: PublicArtist | null, origin: string): Metadata {
+  return {
+    metadataBase: new URL(origin),
+    ...(artist?.favicon && { icons: { icon: [{ url: artist.favicon }], apple: [{ url: artist.favicon }] } }),
+    ...(artist?.banner && { openGraph: { title: artist.name, ...(artist.tagline && { description: artist.tagline }), images: [{ url: artist.banner }] }, twitter: { card: 'summary_large_image', images: [artist.banner] } }),
+  };
 }

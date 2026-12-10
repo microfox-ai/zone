@@ -293,7 +293,8 @@ export function ZoneHome({ artists, home, first }: { artists: PublicArtist[]; ho
   // the site is one artist's (the domain picks which, on the server); the menu can show another, or all
   const site = artists.find(artist => artist.slug === home) ?? null;
   const selected = artistSlug === ALL ? null : (artists.find(artist => artist.slug === artistSlug) ?? site);
-  const name = selected?.name ?? site?.name ?? 'Zone Music';
+  const shown = selected ?? site;
+  const name = shown?.name ?? 'Zone Music';
   const tiles = useMemo(() => {
     const words = query.trim().toLowerCase();
     return all.filter(tile => (!selected || tile.artist.id === selected.id) && (!words || [tile.track.title, tile.track.titleOriginal, tile.artist.name, ...tile.track.genres].some(text => text?.toLowerCase().includes(words))));
@@ -374,7 +375,7 @@ export function ZoneHome({ artists, home, first }: { artists: PublicArtist[]; ho
             }}
             className="flex min-w-0 items-center gap-2 rounded-md text-[17px] max-md:flex-1 md:w-fit md:max-w-full font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            <Wordmark name={name} />
+            <Wordmark name={name} logo={shown?.logo} />
           </Link>
           <ArtistMenu artists={artists} selected={selected} total={all.length} onSelect={slug => go({ artist: slug === null ? ALL : slug === home ? null : slug })} />
           <div className="flex shrink-0 items-center gap-2 justify-self-end md:gap-3">
