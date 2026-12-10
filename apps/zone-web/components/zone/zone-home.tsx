@@ -38,9 +38,16 @@ function ArtistMenu({ artists, selected, total, onSelect }: { artists: PublicArt
   const row = 'flex w-full cursor-default select-none items-center gap-3 rounded-[10px] px-2.5 py-2 text-left text-[15px] text-white/90 outline-none data-[highlighted]:bg-white/10';
   return (
     <Menu.Root>
-      <Menu.Trigger className="group flex h-9 max-w-[40vw] items-center md:max-w-[50vw] gap-2 rounded-full bg-white/[0.08] pl-1.5 pr-3 text-[14px] font-medium text-white outline-none ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/60 data-[state=open]:bg-white/[0.16]">
+      {/* on a phone the name is already at the top left, so the button is the picture alone */}
+      <Menu.Trigger
+        aria-label={`Artist: ${selected ? selected.name : 'All artists'}`}
+        className="group flex h-9 max-w-[40vw] shrink-0 items-center gap-2 rounded-full bg-white/[0.08] pl-1.5 pr-3 text-[14px] font-medium text-white outline-none ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/60 data-[state=open]:bg-white/[0.16] md:max-w-[50vw]"
+      >
         {selected ? <Avatar artist={selected} size={24} /> : <span className="ml-1.5" />}
-        <span className="truncate">{selected ? selected.name : 'All artists'}</span>
+        <span className={`truncate ${selected ? 'max-md:hidden' : ''}`}>
+          {selected ? selected.name : 'All'}
+          {!selected && <span className="max-md:hidden"> artists</span>}
+        </span>
         <ChevronDown className="size-3.5 shrink-0 text-white/50 transition-transform duration-200 group-data-[state=open]:rotate-180" strokeWidth={2.5} />
       </Menu.Trigger>
       <Menu.Portal>
@@ -262,9 +269,12 @@ function TrackPage({ tile, total, opener, onClose, onStep }: { tile: Tile | null
 
 const GLASS = 'border border-white/10 bg-[#1c1c1e]/60 shadow-[0_12px_40px_rgba(0,0,0,0.45)] backdrop-blur-2xl backdrop-saturate-[1.8]';
 
-export function ZoneHome({ artists }: { artists: PublicArtist[] }) {
-  const [artistSlug, setArtistSlug] = useState<string | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+/** `?artist=all` shows every artist; with no `artist` the page shows the artist whose site it is. */
+const ALL = 'all';
+
+export function ZoneHome({ artists, home, first }: { artists: PublicArtist[]; home: string | null; first: { artist: string | null; track: string | null } }) {
+  const [artistSlug, setArtistSlug] = useState<string | null>(first.artist);
+  const [openId, setOpenId] = useState<string | null>(first.track);
   const [query, setQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [explored, setExplored] = useState(false);
@@ -280,7 +290,10 @@ export function ZoneHome({ artists }: { artists: PublicArtist[] }) {
         .reverse(),
     [artists],
   );
-  const selected = artists.find(artist => artist.slug === artistSlug) ?? null;
+  // the site is one artist's (the domain picks which, on the server); the menu can show another, or all
+  const site = artists.find(artist => artist.slug === home) ?? null;
+  const selected = artistSlug === ALL ? null : (artists.find(artist => artist.slug === artistSlug) ?? site);
+  const name = selected?.name ?? site?.name ?? 'Zone Music';
   const tiles = useMemo(() => {
     const words = query.trim().toLowerCase();
     return all.filter(tile => (!selected || tile.artist.id === selected.id) && (!words || [tile.track.title, tile.track.titleOriginal, tile.artist.name, ...tile.track.genres].some(text => text?.toLowerCase().includes(words))));
@@ -311,10 +324,12 @@ export function ZoneHome({ artists }: { artists: PublicArtist[] }) {
   }, []);
   const step = useCallback(
     (by: number) => {
-      const at = tiles.findIndex(tile => tile.id === openId);
-      if (at >= 0 && tiles.length > 1) go({ track: tiles[(at + by + tiles.length) % tiles.length].id });
+      // a link can open a track of an artist who is not the one showing: then the steps go through every track
+      const pool = tiles.some(tile => tile.id === openId) ? tiles : all;
+      const at = pool.findIndex(tile => tile.id === openId);
+      if (at >= 0 && pool.length > 1) go({ track: pool[(at + by + pool.length) % pool.length].id });
     },
-    [tiles, openId, go],
+    [tiles, all, openId, go],
   );
 
   // the hint goes once the canvas has been moved
@@ -345,11 +360,11 @@ export function ZoneHome({ artists }: { artists: PublicArtist[] }) {
   return (
     <div className="fixed inset-0 overflow-hidden bg-black text-white antialiased selection:bg-white/25" style={{ fontFamily: FONT }}>
       <style>{'html,body{background:#000;overflow:hidden;overscroll-behavior:none}'}</style>
-      <h1 className="sr-only">Zone Music: every track</h1>
+      <h1 className="sr-only">{name}: every track</h1>
 
       {/* the header comes first for the Tab key; the canvas runs under it */}
       <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] bg-black/45 backdrop-blur-2xl backdrop-saturate-[1.8]">
-        <div className="grid h-14 grid-cols-[1fr_auto_1fr] items-center gap-3 px-4 md:px-6">
+        <div className="flex h-14 items-center gap-3 px-4 md:grid md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-6">
           <Link
             href="/"
             onClick={event => {
@@ -357,12 +372,12 @@ export function ZoneHome({ artists }: { artists: PublicArtist[] }) {
               setQuery('');
               go({ artist: null, track: null });
             }}
-            className="flex w-fit items-center gap-2 rounded-md text-[17px] font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+            className="flex min-w-0 items-center gap-2 rounded-md text-[17px] max-md:flex-1 md:w-fit md:max-w-full font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-white/60"
           >
-            <Wordmark />
+            <Wordmark name={name} />
           </Link>
-          <ArtistMenu artists={artists} selected={selected} total={all.length} onSelect={slug => go({ artist: slug })} />
-          <div className="flex items-center gap-2 justify-self-end md:gap-3">
+          <ArtistMenu artists={artists} selected={selected} total={all.length} onSelect={slug => go({ artist: slug === null ? ALL : slug === home ? null : slug })} />
+          <div className="flex shrink-0 items-center gap-2 justify-self-end md:gap-3">
             <Link href="/about" className="rounded-md px-1 text-[14px] font-medium text-white/70 outline-none transition-colors hover:text-white focus-visible:ring-2 focus-visible:ring-white/60">
               About
             </Link>

@@ -40,8 +40,11 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 The homepage (`app/page.tsx`, `components/zone`) is one canvas with no scrollbars: every released track
 is a small square under its number and title, set wide apart with every other column half a square
 lower, and the canvas is moved in any direction by dragging, the wheel or trackpad, or the arrow keys
-(`track-canvas.tsx`; it wraps around when the tracks fill more than the screen). The header's menu shows
-one artist and its field searches titles, artists and genres. A square shuts the canvas and opens the
+(`track-canvas.tsx`; it wraps around when the tracks fill more than the screen). The page opens on one
+artist, named at the top left: the one the visitor's domain belongs to (`lib/zone/sites.ts`: a line a
+domain in `DOMAIN_ARTISTS`, and Get into Zone for every other address), so several domains can share
+this one template. The header's menu shows another artist (`?artist=<slug>`) or all of them
+(`?artist=all`), and its field searches titles, artists and genres. A square shuts the canvas and opens the
 track as a page of its own (`?track=…`): the artwork in the middle, what the track is on the right, and
 on the left its store links (`lib/zone/stores.ts` knows 70 stores; a logo where a free one exists, a
 lettermark otherwise), its lyrics and its description. A track with no artwork yet shows a grey pattern of its
