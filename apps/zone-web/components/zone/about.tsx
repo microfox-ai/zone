@@ -3,6 +3,7 @@
 import { motion } from 'framer-motion';
 import Image from 'next/image';
 import Link from 'next/link';
+import type { PublicArtist } from '@/lib/zone/types';
 import { Wordmark } from './wordmark';
 
 const FONT = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", var(--font-geist-sans), "Helvetica Neue", Arial, sans-serif';
@@ -18,17 +19,17 @@ const staggerContainer = { animate: { transition: { staggerChildren: 0.15 } } };
  * The About page: the About Us section of the earlier homepage, kept as it was (its picture, words,
  * colours and motion), under the site's header.
  */
-export function ZoneAbout() {
+export function ZoneAbout({ name, logo }: { name?: string; logo?: PublicArtist['logo'] }) {
   return (
     <div className="flex min-h-dvh flex-col overflow-x-hidden bg-[#080808] font-sans text-[#d1d1d1] selection:bg-[#e50914] selection:text-white">
       <style>{'html,body{background:#080808}'}</style>
 
       <header className="fixed inset-x-0 top-0 z-40 border-b border-white/[0.08] bg-black/45 text-white backdrop-blur-2xl backdrop-saturate-[1.8]" style={{ fontFamily: FONT }}>
         <div className="flex h-14 items-center justify-between gap-3 px-4 md:px-6">
-          <Link href="/" className="flex w-fit items-center gap-2 rounded-md text-[17px] font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-white/60">
-            <Wordmark />
+          <Link href="/" className="flex w-fit min-w-0 items-center gap-2 rounded-md text-[17px] font-semibold tracking-[-0.01em] outline-none focus-visible:ring-2 focus-visible:ring-white/60">
+            <Wordmark name={name} logo={logo} />
           </Link>
-          <Link href="/" className="flex h-9 items-center rounded-full bg-white/[0.08] px-3.5 text-[14px] font-medium text-white outline-none ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/60">
+          <Link href="/" className="flex h-9 shrink-0 items-center rounded-full bg-white/[0.08] px-3.5 text-[14px] font-medium text-white outline-none ring-1 ring-inset ring-white/[0.08] transition-colors hover:bg-white/[0.14] focus-visible:ring-2 focus-visible:ring-white/60">
             All tracks
           </Link>
         </div>

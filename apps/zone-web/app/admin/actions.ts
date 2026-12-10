@@ -3,11 +3,12 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { removeAdmin, saveAdmin } from '@/lib/zone/admins';
-import { deleteArtist, getArtist, listArtists, saveArtist, setTrackHidden, syncArtist, type ArtistInput } from '@/lib/zone/catalog';
+import { BRAND_SLOTS, keepBrandPicture } from '@/lib/zone/brand';
+import { deleteArtist, getArtist, listArtists, saveArtist, setArtistBrand, setTrackHidden, syncArtist, type ArtistInput } from '@/lib/zone/catalog';
 import { dropConnection, getConnection, library, MediaMakeError, saveConnection, whoIs } from '@/lib/zone/mediamake';
 import { SEED_ARTISTS } from '@/lib/zone/seed';
 import { endSession, requireRole } from '@/lib/zone/session';
-import type { AdminRole, ArtistSource } from '@/lib/zone/types';
+import type { AdminRole, ArtistSource, BrandPicture, BrandSlot } from '@/lib/zone/types';
 
 /**
  * Everything /admin changes. Each action checks who is calling first: a session cookie alone is
@@ -126,6 +127,36 @@ export async function runSync(id: string): Promise<Result<{ count: number }>> {
     const done = await syncArtist(id);
     revalidatePath('/admin', 'layout');
     return done.error ? { ok: false, error: done.error } : { ok: true, count: done.count ?? 0 };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+const MAX_UPLOAD = 4 * 1024 * 1024;
+
+/**
+ * Sets one of an artist's pictures from a file of its brand folder (`file` in the form), or empties
+ * the slot when the form has no file. The browser sends one picture a call, made small first.
+ */
+export async function setBrandPicture(artistId: string, slot: BrandSlot, form: FormData): Promise<Result<{ picture: BrandPicture | null }>> {
+  try {
+    await requireRole();
+    if (!BRAND_SLOTS.includes(slot)) return { ok: false, error: 'Unknown picture' };
+    if (!(await getArtist(artistId))) return { ok: false, error: 'That artist is gone' };
+    const file = form.get('file');
+    let picture: BrandPicture | null = null;
+    if (file instanceof File && file.size) {
+      if (file.size > MAX_UPLOAD) return { ok: false, error: `${file.name} is too large (4 MB at most)` };
+      try {
+        picture = await keepBrandPicture(slot, Buffer.from(await file.arrayBuffer()), String(form.get('name') || file.name));
+      } catch (error) {
+        return { ok: false, error: error instanceof Error && /picture|\.ico/.test(error.message) ? error.message : `${file.name} could not be read as a picture` };
+      }
+    }
+    const saved = await setArtistBrand(artistId, { [slot]: picture });
+    if (saved.error) return { ok: false, error: saved.error };
+    revalidatePath('/admin', 'layout');
+    return { ok: true, picture };
   } catch (error) {
     return fail(error);
   }
