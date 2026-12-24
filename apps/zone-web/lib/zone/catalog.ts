@@ -1,8 +1,9 @@
 import { randomBytes } from 'crypto';
 import { revalidateTag, unstable_cache } from 'next/cache';
 import { library, MediaMakeError, type LibraryEntry } from './mediamake';
+import { brandUrl, forgetBrandPictures } from './brand';
 import { kv } from './store';
-import type { Artist, PublicArtist, StoreLink, Track } from './types';
+import type { Artist, BrandPicture, BrandSlot, PublicArtist, StoreLink, Track } from './types';
 
 /**
  * The artists and their tracks. An artist is written on /admin; its tracks are a copy of the
@@ -72,6 +73,7 @@ export async function saveArtist(id: string | null, input: ArtistInput): Promise
     published: input.published ?? current?.published ?? false,
     order: input.order ?? current?.order ?? artists.length,
     source: 'source' in input ? input.source : current?.source,
+    ...(current?.brand && { brand: current.brand }),
     syncedAt: current?.syncedAt,
     syncNote: current?.syncNote,
     createdAt: current?.createdAt ?? now,
@@ -82,8 +84,32 @@ export async function saveArtist(id: string | null, input: ArtistInput): Promise
   return { artist };
 }
 
+/** Every kept picture some artist uses. */
+const pictureIds = (artists: Artist[]) => new Set(artists.flatMap(artist => Object.values(artist.brand ?? {}).map(picture => picture.id)));
+
+/** Puts pictures in an artist's slots (null empties a slot) and deletes the ones nobody uses now. */
+export async function setArtistBrand(id: string, changes: Partial<Record<BrandSlot, BrandPicture | null>>): Promise<{ error?: string }> {
+  const artists = await listArtists();
+  const artist = artists.find(one => one.id === id);
+  if (!artist) return { error: 'That artist is gone' };
+  const brand = { ...artist.brand };
+  const before = Object.values(brand).map(picture => picture.id);
+  for (const [slot, picture] of Object.entries(changes) as [BrandSlot, BrandPicture | null][]) {
+    if (picture) brand[slot] = picture;
+    else delete brand[slot];
+  }
+  const next = artists.map(one => (one.id === id ? { ...one, brand, updatedAt: new Date().toISOString() } : one));
+  await kv().set(ARTISTS, next);
+  await forgetBrandPictures(before, pictureIds(next));
+  revalidateTag(CATALOG_TAG);
+  return {};
+}
+
 export async function deleteArtist(id: string) {
-  await kv().set(ARTISTS, (await listArtists()).filter(artist => artist.id !== id));
+  const all = await listArtists();
+  const rest = all.filter(artist => artist.id !== id);
+  await kv().set(ARTISTS, rest);
+  await forgetBrandPictures([...pictureIds(all.filter(artist => artist.id === id))], pictureIds(rest));
   await kv().del(tracksKey(id));
   await rebuildArtIndex();
   revalidateTag(CATALOG_TAG);
@@ -219,7 +245,19 @@ export const artSource = async (sha: string) => ((await kv().get<Record<string, 
 async function loadPublic(): Promise<PublicArtist[]> {
   const artists = (await listArtists()).filter(artist => artist.published);
   return Promise.all(
-    artists.map(async ({ id, slug, name, tagline, bio, avatarUrl, links }) => ({ id, slug, name, tagline, bio, avatarUrl, links, tracks: (await listTracks(id)).filter(track => !track.hidden) })),
+    artists.map(async ({ id, slug, name, tagline, bio, avatarUrl, links, brand }) => ({
+      id,
+      slug,
+      name,
+      tagline,
+      bio,
+      avatarUrl: brandUrl(brand?.profile) ?? avatarUrl,
+      ...(brand?.logo && { logo: { url: brandUrl(brand.logo)!, wide: !!brand.logo.width && !!brand.logo.height && brand.logo.width / brand.logo.height > 1.6 } }),
+      ...(brand?.favicon && { favicon: brandUrl(brand.favicon) }),
+      ...(brand?.banner && { banner: brandUrl(brand.banner) }),
+      links,
+      tracks: (await listTracks(id)).filter(track => !track.hidden),
+    })),
   );
 }
 

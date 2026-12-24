@@ -15,6 +15,8 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Zone Music",
   description: "Zone Music is a collective of music artists and producers and lyricists managed by Zone Studios.",
+  // in public/, not app/: a page can then swap it for its artist's favicon (lib/zone/sites.ts)
+  icons: { icon: "/favicon.ico" },
 };
 
 export default function RootLayout({

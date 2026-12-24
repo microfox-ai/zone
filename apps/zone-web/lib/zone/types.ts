@@ -15,6 +15,19 @@ export interface ArtistSource {
   connectedBy: string;
 }
 
+/** The places an artist's own pictures go: the header, the browser tab, the artist's round picture, social previews. */
+export type BrandSlot = 'logo' | 'favicon' | 'profile' | 'banner';
+
+/** A picture kept by this site (`lib/zone/brand.ts`), served at /brand/<id>. */
+export interface BrandPicture {
+  /** `<sha256>.<ext>` of the web-sized file. */
+  id: string;
+  /** The file it was made from, as the admin picked it. */
+  name: string;
+  width?: number;
+  height?: number;
+}
+
 export interface Artist {
   id: string;
   slug: string;
@@ -26,6 +39,8 @@ export interface Artist {
   published: boolean;
   order: number;
   source?: ArtistSource;
+  /** Pictures picked from the artist's brand folder. An uploaded profile picture comes before `avatarUrl`. */
+  brand?: Partial<Record<BrandSlot, BrandPicture>>;
   syncedAt?: string;
   syncNote?: string;
   createdAt: string;
@@ -94,7 +109,12 @@ export interface PublicArtist {
   name: string;
   tagline: string;
   bio: string;
+  /** The uploaded profile picture, else the picture link. */
   avatarUrl: string;
+  /** The logo for the header, and whether it is wide (a word mark that already says the name). */
+  logo?: { url: string; wide: boolean };
+  favicon?: string;
+  banner?: string;
   links: StoreLink[];
   tracks: Track[];
 }

@@ -55,9 +55,9 @@ export default async function ArtistsPage() {
           {artists.map((artist, index) => (
             <li key={artist.id}>
               <Link href={`/admin/artists/${artist.id}`} className="flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-white/[0.04]">
-                {artist.avatarUrl ? (
+                {artist.brand?.profile || artist.avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={artist.avatarUrl} alt="" className="size-10 shrink-0 rounded-full object-cover" />
+                  <img src={artist.brand?.profile ? `/brand/${artist.brand.profile.id}` : artist.avatarUrl} alt="" className="size-10 shrink-0 rounded-full object-cover" />
                 ) : (
                   <span className="grid size-10 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-semibold">{artist.name.slice(0, 1)}</span>
                 )}
